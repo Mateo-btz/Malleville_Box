@@ -23,7 +23,7 @@ export default function SampleCard({ sample }: { sample: Sample }) {
         accessibilityRole="button"
         accessibilityLabel={`Écouter « ${sample.name} »`}
       >
-        <Text style={styles.name} numberOfLines={3}>{sample.name}</Text>
+        <Text style={styles.name}>{sample.name}</Text>
       </Pressable>
       <View style={styles.actions}>
         <Pressable
@@ -56,8 +56,8 @@ export default function SampleCard({ sample }: { sample: Sample }) {
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    minHeight: 110,
-    margin: 6,
+    minHeight: 132,
+    margin: 5,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: Theme.cardBorder,
@@ -68,16 +68,21 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingTop: 14,
-    paddingHorizontal: 10,
+    paddingHorizontal: 5,
   },
   cardPressed: {
     backgroundColor: Theme.cardPressed,
   },
   name: {
     color: Theme.text,
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 19,
+    lineHeight: 24,
+    fontWeight: '800',
     textAlign: 'center',
+    // léger contour sombre pour rester lisible sur le motif du fond
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   actions: {
     flexDirection: 'row',
