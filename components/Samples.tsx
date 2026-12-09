@@ -1,9 +1,10 @@
 import React from 'react';
-import { ImageBackground, StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
+import { Alert, ImageBackground, StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import { createAudioPlayer, setAudioModeAsync, AudioPlayer } from 'expo-audio';
 import { Asset } from 'expo-asset';
 import { Ionicons } from '@expo/vector-icons';
 import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 
 type Sample = {
   id: number;
@@ -103,26 +104,39 @@ export default class Samples extends React.Component<{}, SamplesState> {
     });
   }
 
-  // copie le fichier du sample dans le dossier documents de l'app
+  // prépare une copie du sample puis ouvre le menu de partage du téléphone,
+  // d'où l'utilisateur peut l'enregistrer (Fichiers, Drive...) ou l'envoyer
   downloadSample = async (uri: number, name: string) => {
     try {
+      if (!(await Sharing.isAvailableAsync())) {
+        Alert.alert("Indisponible", "Le partage n'est pas disponible sur cet appareil.");
+        return;
+      }
       const asset = Asset.fromModule(uri);
       await asset.downloadAsync();
       if (!asset.localUri) {
-        console.log("Échec du téléchargement");
+        Alert.alert("Erreur", "Impossible de récupérer le son.");
         return;
       }
       // nom de fichier sans espaces, accents ni caractères spéciaux
       const safeName = name
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '');
-      const destination = new File(Paths.document, `${safeName}.${asset.type}`);
+      // copie temporaire avec un nom lisible (le fichier du bundle a un nom technique)
+      const destination = new File(Paths.cache, `${safeName}.${asset.type}`);
       await new File(asset.localUri).copy(destination, { overwrite: true });
-      console.log("Téléchargement réussi !", destination.uri);
+
+      const isMp3 = asset.type === 'mp3';
+      await Sharing.shareAsync(destination.uri, {
+        mimeType: isMp3 ? 'audio/mpeg' : 'audio/wav',
+        UTI: isMp3 ? 'public.mp3' : 'com.microsoft.waveform-audio',
+        dialogTitle: `Enregistrer « ${name} »`,
+      });
     } catch (error) {
       console.error("Erreur lors du téléchargement : ", error);
+      Alert.alert("Erreur", "Le son n'a pas pu être enregistré.");
     }
   }
 
